@@ -1,6 +1,6 @@
 # edgecache
 
-Go 项目（评测用自包含环境）。
+edgecache
 
 ## 构建 / 运行 / 测试
 
