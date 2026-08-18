@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>edgecache</title>
+<style>
+:root{--bg:#0b1220;--card:#152238;--line:#243044;--fg:#e5eefc;--mut:#7c8aa5;--hl:#7dd3fc;--ok:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:18px 28px;background:#111b2e;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0}
+header nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+header nav a{color:var(--hl);text-decoration:none;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:24px 28px;display:grid;gap:16px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.muted{color:var(--mut)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#1e2c45;color:var(--hl);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
+a{color:var(--hl)}
+code{background:#0d1424;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>edgecache 运维页</h1>
+<nav>
+<a href="/">概览</a>
+<a href="/list.html">条目列表</a>
+<a href="/errors.html">最近错误</a>
+<a href="/health">/health</a>
+</nav>
+</header>
+<main>
+<div class="card">
+<h2>状态</h2>
+<div class="grid" id="stats"><span class="muted">加载中…</span></div>
+</div>
+<div class="card">
+<h2>计数器</h2>
+<table id="counters"><tr><td class="muted">加载中…</td></tr></table>
+</div>
+<div class="card">
+<h2>接口</h2>
+<table>
+<tr><th>方法</th><th>路径</th><th>说明</th></tr>
+<tr><td>GET</td><td><code>/health</code></td><td>健康探针</td></tr>
+<tr><td>GET</td><td><code>/v1/cache?key=</code></td><td>取值（L1→L2→回源）</td></tr>
+<tr><td>POST</td><td><code>/v1/cache</code></td><td>写值（json: key,value,ttl,layer）</td></tr>
+<tr><td>POST</td><td><code>/v1/invalidate</code></td><td>失效（json: key,layer?）</td></tr>
+<tr><td>POST</td><td><code>/v1/warm</code></td><td>预热（json: keys）</td></tr>
+<tr><td>POST</td><td><code>/v1/evict</code></td><td>按容量与世代淘汰</td></tr>
+<tr><td>GET</td><td><code>/v1/stats</code></td><td>运行态统计</td></tr>
+</table>
+</div>
+</main>
+<script>
+async function j(u){const r=await fetch(u);return r.ok?r.json():null}
+function el(t){return document.getElementById(t)}
+(async()=>{
+const s=await j('/v1/stats');if(!s){el('stats').textContent='暂无';return}
+const m=[
+['L1',s.l1_size],[['容量',s.capacity]],['L2',s.l2_size+'B'],['世代',s.generation]
+];
+el('stats').innerHTML=`
+<div><span class="muted">L1 条目</span><br><b>${s.l1_size}</b> / ${s.capacity}</div>
+<div><span class="muted">L2 字节</span><br><b>${s.l2_size}</b></div>
+<div><span class="muted">当前世代</span><br><b>${s.generation}</b></div>`;
+const c=s.counters||{};const rows=Object.keys(c).sort().map(k=>`<tr><th>${k}</th><td>${c[k]}</td></tr>`).join('');
+el('counters').innerHTML=rows||'<tr><td class="muted">无</td></tr>';
+})();
+</script>
+</body>
+</html>

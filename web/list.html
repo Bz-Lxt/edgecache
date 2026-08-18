@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>edgecache · 条目</title>
+<style>
+body{margin:0;background:#0b1220;color:#e5eefc;font:14px/1.6 ui-sans-serif,system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:18px 28px;background:#111b2e;border-bottom:1px solid #243044}
+header h1{font-size:18px;margin:0}
+header nav{margin-left:auto;display:flex;gap:10px}
+header nav a{color:#7dd3fc;text-decoration:none;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:24px 28px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #243044}
+th{color:#7c8aa5;font-size:12px;text-transform:uppercase}
+a{color:#7dd3fc}.muted{color:#7c8aa5}
+input{background:#0d1424;color:#e5eefc;border:1px solid #243044;border-radius:6px;padding:6px 10px}
+</style>
+</head>
+<body>
+<header>
+<h1>条目列表</h1>
+<nav><a href="/">概览</a><a href="/errors.html">最近错误</a><a href="/health">/health</a></nav>
+</header>
+<main>
+<p><input id="q" placeholder="按键前缀过滤…" style="width:240px"></p>
+<table id="t"><tr><td class="muted">加载中…</td></tr></table>
+</main>
+<script>
+async function j(u){const r=await fetch(u);return r.ok?r.json():[]}
+function lay(n){return n===1?'L1':n===2?'L2':'?'}
+async function draw(){const q=document.getElementById('q').value.toLowerCase();const items=await j('/v1/entries');let rows=items.filter(x=>!q||x.key.toLowerCase().includes(q));const html=rows.length?rows.map(x=>`<tr><td><a href="/detail.html?key=${encodeURIComponent(x.key)}">${x.key}</a></td><td>${lay(x.layer)}</td><td>${x.bytes}B</td><td>${x.hits}</td><td>${x.expires||'<span class=muted>不过期</span>'}</td><td>${x.generation}</td><td>${x.pinned?'<span style=color:#fbbf24>pinned</span>':'-'}</td></tr>`).join(''):'<tr><td class=muted>无</td></tr>';document.getElementById('t').innerHTML='<tr><th>键</th><th>层</th><th>大小</th><th>命中</th><th>过期</th><th>世代</th><th>状态</th></tr>'+html;}
+draw();document.getElementById('q').addEventListener('input',draw);
+</script>
+</body>
+</html>

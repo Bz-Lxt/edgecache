@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: benzhi.Dockerfile
+    environment:
+      - TZ=Asia/Shanghai
+      - EDGECACHE_DIR=/data
+      - EDGECACHE_ADDR=:8080
+      - EDGECACHE_ORIGIN=/data/origin
+      - EDGECACHE_L1CAP=1024
+    ports:
+      - "18108:8080"
+    volumes:
+      - app-data:/data
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - go build -o /tmp/edgecache ./cmd/edgecache && /tmp/edgecache -addr :8080 -data /data -origin /data/origin -web /app/web
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+      start_period: 8s
+
+volumes:
+  app-data:

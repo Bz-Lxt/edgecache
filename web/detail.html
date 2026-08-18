@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>edgecache · 详情</title>
+<style>
+body{margin:0;background:#0b1220;color:#e5eefc;font:14px/1.6 ui-sans-serif,system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:18px 28px;background:#111b2e;border-bottom:1px solid #243044}
+header h1{font-size:18px;margin:0}
+header nav{margin-left:auto;display:flex;gap:10px}
+header nav a{color:#7dd3fc;text-decoration:none;font-size:13px}
+main{max-width:900px;margin:0 auto;padding:24px 28px}
+.card{background:#152238;border:1px solid #243044;border-radius:12px;padding:16px;margin-bottom:16px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px;font-size:13px}.kv .k{color:#7c8aa5}
+pre{background:#0d1424;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-all;max-height:300px}
+.muted{color:#7c8aa5}button{background:#1e2c45;color:#7dd3fc;border:1px solid #243044;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>条目详情</h1><nav><a href="/list.html">列表</a><a href="/">概览</a></nav></header>
+<main>
+<div id="body"><p class="muted">加载中…</p></div>
+</main>
+<script>
+async function j(u){const r=await fetch(u);return r.ok?r.json():null}
+function lay(n){return n===1?'L1':n===2?'L2':'?'}
+async function draw(){const key=new URLSearchParams(location.search).get('key');if(!key){document.getElementById('body').innerHTML='<p class=muted>缺少 key 参数</p>';return}
+const e=await j('/v1/cache?key='+encodeURIComponent(key));
+if(!e){document.getElementById('body').innerHTML='<p class=muted>未命中：'+key+'</p>';return}
+let preview='';try{const dec=atob(e.value||'');preview=dec.length>2000?dec.slice(0,2000)+'…':dec}catch(err){preview='(二进制，不可预览)'}
+document.getElementById('body').innerHTML=`
+<div class="card"><div class="kv">
+<div class="k">键</div><div>${e.key}</div>
+<div class="k">层</div><div>${lay(e.layer)}</div>
+<div class="k">TTL</div><div>${e.ttl||'永不过期'}</div>
+<div class="k">过期</div><div>${e.expires||'-'}</div>
+<div class="k">命中</div><div>${e.hits}</div>
+<div class="k">世代</div><div>${e.generation}</div>
+<div class="k">ETag</div><div><code>${(e.etag||'').slice(0,24)}</code></div>
+<div class="k">创建</div><div>${e.created}</div>
+<div class="k">更新</div><div>${e.updated}</div>
+</div></div>
+<div class="card"><div class="k muted" style="margin-bottom:8px">值预览</div><pre>${preview.replace(/</g,'&lt;')}</pre></div>
+<div><button onclick="inv('${encodeURIComponent(key)}')">失效该键</button></div>`;
+}
+async function inv(k){await fetch('/v1/invalidate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:decodeURIComponent(k)})});location.reload();}
+draw();
+</script>
+</body>
+</html>
