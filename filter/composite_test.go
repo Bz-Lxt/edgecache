@@ -1,13 +1,11 @@
-package filter_test
+package filter
 
 import (
 	"testing"
-
-	"github.com/Bz-Lext/edgecache/filter"
 )
 
 func TestGlobMatcher(t *testing.T) {
-	m := filter.Glob{Pattern: "user:*"}
+	m := Glob{Pattern: "user:*"}
 	if !m.Match("user:1") {
 		t.Fatal("should match user:1")
 	}
@@ -17,7 +15,7 @@ func TestGlobMatcher(t *testing.T) {
 }
 
 func TestRegexMatcher(t *testing.T) {
-	m, err := filter.NewRegex(`^user:\d+$`)
+	m, err := NewRegex(`^user:\d+$`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,16 +28,16 @@ func TestRegexMatcher(t *testing.T) {
 }
 
 func TestRegexBadPatternNeverMatches(t *testing.T) {
-	m := filter.MustNewRegex("(")
+	m := MustNewRegex("(")
 	if m.Match("anything") {
 		t.Fatal("bad regex should never match")
 	}
 }
 
 func TestAllMatcher(t *testing.T) {
-	all := filter.All{Parts: []filter.Matcher{
-		filter.Glob{Pattern: "user:*"},
-		filter.Glob{Pattern: "*:42"},
+	all := All{Parts: []Matcher{
+		Glob{Pattern: "user:*"},
+		Glob{Pattern: "*:42"},
 	}}
 	if !all.Match("user:42") {
 		t.Fatal("both should match user:42")
@@ -50,9 +48,9 @@ func TestAllMatcher(t *testing.T) {
 }
 
 func TestAnyMatcher(t *testing.T) {
-	any := filter.Any{Parts: []filter.Matcher{
-		filter.Glob{Pattern: "a:*"},
-		filter.Glob{Pattern: "b:*"},
+	any := Any{Parts: []Matcher{
+		Glob{Pattern: "a:*"},
+		Glob{Pattern: "b:*"},
 	}}
 	if !any.Match("a:1") || !any.Match("b:1") {
 		t.Fatal("should match a:* or b:*")
@@ -61,12 +59,12 @@ func TestAnyMatcher(t *testing.T) {
 		t.Fatal("should not match c:1")
 	}
 	if any.Match("x") {
-		t.Fatal("empty any should not match")
+		t.Fatal("no-match should not match")
 	}
 }
 
 func TestNoneMatcher(t *testing.T) {
-	n := filter.None{Inner: filter.Glob{Pattern: "a:*"}}
+	n := None{Inner: Glob{Pattern: "a:*"}}
 	if !n.Match("b:1") {
 		t.Fatal("should match non-a")
 	}
@@ -77,11 +75,11 @@ func TestNoneMatcher(t *testing.T) {
 
 func TestCacheMatcher(t *testing.T) {
 	calls := 0
-	inner := filter.MatcherFunc(func(string) bool {
+	inner := MatcherFunc(func(string) bool {
 		calls++
 		return true
 	})
-	c := filter.NewCache(inner)
+	c := NewCache(inner)
 	c.Match("k")
 	c.Match("k")
 	c.Match("k")
@@ -92,19 +90,19 @@ func TestCacheMatcher(t *testing.T) {
 
 func TestSelectAndCount(t *testing.T) {
 	keys := []string{"a:1", "b:1", "a:2", "c:1"}
-	m := filter.Glob{Pattern: "a:*"}
-	sel := filter.Select(keys, m)
+	m := Glob{Pattern: "a:*"}
+	sel := Select(keys, m)
 	if len(sel) != 2 || sel[0] != "a:1" || sel[1] != "a:2" {
 		t.Fatalf("select %v", sel)
 	}
-	if n := filter.Count(keys, m); n != 2 {
+	if n := Count(keys, m); n != 2 {
 		t.Fatalf("count %d", n)
 	}
 }
 
 func TestPrefixOfDedups(t *testing.T) {
 	keys := []string{"ab1", "ab2", "cd1", "ab1"}
-	out := filter.PrefixOf(keys, "ab")
+	out := PrefixOf(keys, "ab")
 	if len(out) != 2 {
 		t.Fatalf("prefixof %v", out)
 	}

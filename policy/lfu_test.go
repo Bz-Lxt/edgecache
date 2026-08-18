@@ -1,14 +1,12 @@
-package policy_test
+package policy
 
 import (
 	"fmt"
 	"testing"
-
-	"github.com/Bz-Lext/edgecache/policy"
 )
 
 func TestLFUBasicGetSet(t *testing.T) {
-	c := policy.NewLFU(4)
+	c := NewLFU(4)
 	c.Set("a", 1)
 	c.Set("b", 2)
 	if v, ok := c.Get("a"); !ok || v.(int) != 1 {
@@ -23,7 +21,7 @@ func TestLFUBasicGetSet(t *testing.T) {
 }
 
 func TestLFUEvictsLeastFrequent(t *testing.T) {
-	c := policy.NewLFU(2)
+	c := NewLFU(2)
 	c.Set("a", 1)
 	c.Set("b", 2)
 	// a 命中两次，频次升到 3；b 仍是 1
@@ -43,7 +41,7 @@ func TestLFUEvictsLeastFrequent(t *testing.T) {
 }
 
 func TestLFUFreqTracksAccess(t *testing.T) {
-	c := policy.NewLFU(8)
+	c := NewLFU(8)
 	c.Set("k", 1)
 	if c.Freq("k") != 1 {
 		t.Fatalf("initial freq %d", c.Freq("k"))
@@ -59,7 +57,7 @@ func TestLFUFreqTracksAccess(t *testing.T) {
 }
 
 func TestLFUUpdateExistingBumps(t *testing.T) {
-	c := policy.NewLFU(2)
+	c := NewLFU(2)
 	c.Set("a", 1)
 	_, _ = c.Get("a")
 	c.Set("a", 9) // 覆盖并升频
@@ -74,7 +72,7 @@ func TestLFUUpdateExistingBumps(t *testing.T) {
 }
 
 func TestLFUDeleteAndClear(t *testing.T) {
-	c := policy.NewLFU(4)
+	c := NewLFU(4)
 	c.Set("a", 1)
 	c.Set("b", 2)
 	if !c.Delete("a") {
@@ -93,7 +91,7 @@ func TestLFUDeleteAndClear(t *testing.T) {
 }
 
 func TestLFUKeysByFrequency(t *testing.T) {
-	c := policy.NewLFU(8)
+	c := NewLFU(8)
 	c.Set("lo", 0)
 	c.Set("hi", 0)
 	_, _ = c.Get("hi")
@@ -105,7 +103,7 @@ func TestLFUKeysByFrequency(t *testing.T) {
 }
 
 func TestLFUManyEntries(t *testing.T) {
-	c := policy.NewLFU(5)
+	c := NewLFU(5)
 	for i := 0; i < 100; i++ {
 		c.Set(fmt.Sprintf("k%d", i), i)
 	}
