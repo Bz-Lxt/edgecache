@@ -18,6 +18,11 @@ func (e *Engine) IncrMeta(ctx context.Context, key string, delta int64) (int64, 
 	if !types.ValidKey(key) {
 		return 0, types.ErrInvalid
 	}
+	// 整个读-改-写串在引擎互斥锁内，保证并发调用互不覆盖。
+	// 若不加锁，读到的 cur 与写回的新值之间会被并发请求插入，
+	// 导致后写覆盖前写、增量被丢。
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	cur, err := e.db.Meta(context.Background(), key)
 	if err != nil {
 		return 0, err
