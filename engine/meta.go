@@ -18,6 +18,8 @@ func (e *Engine) IncrMeta(ctx context.Context, key string, delta int64) (int64, 
 	if !types.ValidKey(key) {
 		return 0, types.ErrInvalid
 	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	cur, err := e.db.Meta(context.Background(), key)
 	if err != nil {
 		return 0, err
