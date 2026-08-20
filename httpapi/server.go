@@ -34,6 +34,7 @@ func New(e *engine.Engine, addr, web string) *Server {
 	mux.HandleFunc("/v1/stats", s.handleStats)
 	mux.HandleFunc("/v1/entries", s.handleEntries)
 	mux.HandleFunc("/v1/errors", s.handleErrors)
+	mux.HandleFunc("/v1/meta", s.handleMeta)
 	mux.HandleFunc("/", s.handleIndex)
 	s.http = &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	return s

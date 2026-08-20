@@ -251,3 +251,22 @@ func TestClockIsBeijing(t *testing.T) {
 		t.Fatalf("clock offset = %d, want %d", off, int(clock.Offset.Seconds()))
 	}
 }
+
+func TestIncrMetaAccumulates(t *testing.T) {
+	dir := t.TempDir()
+	eng := newEngine(t, dir)
+	defer eng.Close()
+	ctx := context.Background()
+	n, err := eng.IncrMeta(ctx, "counter", 5)
+	if err != nil || n != 5 {
+		t.Fatalf("first incr %d %v", n, err)
+	}
+	n, err = eng.IncrMeta(ctx, "counter", 3)
+	if err != nil || n != 8 {
+		t.Fatalf("second incr %d %v", n, err)
+	}
+	got, err := eng.Meta(ctx, "counter")
+	if err != nil || got != "8" {
+		t.Fatalf("meta %s %v", got, err)
+	}
+}

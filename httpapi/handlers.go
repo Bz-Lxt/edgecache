@@ -142,6 +142,42 @@ func (s *Server) handleErrors(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, errs)
 }
 
+// handleMeta GET 读一条 meta 值，POST 把一个 meta 计数器原子加 delta 并返回新值。
+func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		key := r.URL.Query().Get("key")
+		if key == "" {
+			writeJSON(w, 400, map[string]string{"error": "missing key"})
+			return
+		}
+		v, err := s.eng.Meta(r.Context(), key)
+		if err != nil {
+			writeJSON(w, statusOf(err), map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]string{"key": key, "value": v})
+	case http.MethodPost:
+		var req metaRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		if req.Key == "" {
+			writeJSON(w, 400, map[string]string{"error": "missing key"})
+			return
+		}
+		n, err := s.eng.IncrMeta(r.Context(), req.Key, req.Delta)
+		if err != nil {
+			writeJSON(w, statusOf(err), map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]int64{"value": n})
+	default:
+		writeJSON(w, 405, map[string]string{"error": "method"})
+	}
+}
+
 type putRequest struct {
 	Key   string `json:"key"`
 	Value string `json:"value"` // base64 编码
@@ -156,6 +192,11 @@ type invRequest struct {
 
 type warmRequest struct {
 	Keys []string `json:"keys"`
+}
+
+type metaRequest struct {
+	Key   string `json:"key"`
+	Delta int64  `json:"delta"`
 }
 
 // entryViewOf is intentionally unused; kept to document the JSON shape.

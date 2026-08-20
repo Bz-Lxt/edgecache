@@ -163,3 +163,25 @@ func TestErrors(t *testing.T) {
 		t.Fatalf("errors %d", rr.Code)
 	}
 }
+
+func TestMetaIncrEndpoint(t *testing.T) {
+	s, _ := newServer(t)
+	rr := do(s, http.MethodPost, "/v1/meta", map[string]any{"key": "c", "delta": 5})
+	if rr.Code != 200 {
+		t.Fatalf("incr %d %s", rr.Code, rr.Body.String())
+	}
+	var m map[string]int64
+	decode(rr, &m)
+	if m["value"] != 5 {
+		t.Fatalf("value %d", m["value"])
+	}
+	rr = do(s, http.MethodGet, "/v1/meta?key=c", nil)
+	if rr.Code != 200 {
+		t.Fatalf("meta %d", rr.Code)
+	}
+	var g map[string]string
+	decode(rr, &g)
+	if g["value"] != "5" {
+		t.Fatalf("meta value %s", g["value"])
+	}
+}
